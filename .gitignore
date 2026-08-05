@@ -1,0 +1,31 @@
+# Environment
+.env
+.venv/
+
+# Database
+db.sqlite3
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+
+# Testing
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Local-only project documentation
+/README.md
+/AGENTS.md
+/docs/
+
+# OS
+.DS_Store
+Thumbs.db

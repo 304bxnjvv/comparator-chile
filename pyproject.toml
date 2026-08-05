@@ -1,0 +1,30 @@
+[project]
+name = "comparator-chile"
+version = "0.1.0"
+description = "Comparador chileno de precios de productos de bebé y maternidad"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "django>=5.2,<5.3",
+    "django-environ>=0.12,<1.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8,<9",
+    "pytest-django>=4,<5",
+    "ruff>=0.11,<1.0",
+]
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "SIM", "C4", "B", "A", "ARG", "PLE", "RUF", "TCH"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"

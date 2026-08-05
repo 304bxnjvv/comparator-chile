@@ -4,8 +4,14 @@ import httpx
 import pytest
 
 from spikes.falabella.constants import (
+    ALLOWED_HOST,
+    ALLOWED_SCHEME,
     DEFAULT_DELAY_SECONDS,
+    FORBIDDEN_PATH_PATTERNS,
     MAX_BODY_BYTES,
+    MAX_HTTP_TRANSACTIONS,
+    MAX_LOGICAL_REQUESTS,
+    MAX_REDIRECTS_TOTAL,
     USER_AGENT,
 )
 from spikes.falabella.http import (
@@ -13,9 +19,25 @@ from spikes.falabella.http import (
     BudgetExhaustedError,
     ForbiddenPathError,
     HttpClient,
+    HttpPolicy,
     ProbeStoppedError,
     TooManyRedirectsError,
 )
+
+
+def _make_policy(delay: float = DEFAULT_DELAY_SECONDS) -> HttpPolicy:
+    return HttpPolicy(
+        user_agent=USER_AGENT,
+        allowed_scheme=ALLOWED_SCHEME,
+        allowed_host=ALLOWED_HOST,
+        forbidden_path_prefixes=FORBIDDEN_PATH_PATTERNS,
+        delay_seconds=delay,
+        timeout_seconds=15,
+        max_body_bytes=MAX_BODY_BYTES,
+        max_logical_requests=MAX_LOGICAL_REQUESTS,
+        max_http_transactions=MAX_HTTP_TRANSACTIONS,
+        max_redirects_total=MAX_REDIRECTS_TOTAL,
+    )
 
 
 def _ok_html(url):
@@ -44,8 +66,10 @@ def _ok_robots(url):
 
 def _build_client(handler, delay=DEFAULT_DELAY_SECONDS, sleep_fn=None, time_fn=None):
     transport = httpx.MockTransport(handler)
+    policy = _make_policy(delay=delay)
     client = HttpClient(
         live=True,
+        policy=policy,
         delay=delay,
         timeout=15,
         sleep_fn=sleep_fn or (lambda *_a: None),
@@ -64,12 +88,14 @@ def _build_client(handler, delay=DEFAULT_DELAY_SECONDS, sleep_fn=None, time_fn=N
 
 class TestHttpLiveGate:
     def test_no_live_raises(self):
+        policy = _make_policy()
         with pytest.raises(RuntimeError, match="live"):
-            HttpClient(live=False)
+            HttpClient(live=False, policy=policy)
 
     def test_live_creates_client(self):
         transport = httpx.MockTransport(lambda req: _ok_html(str(req.url)))
-        client = HttpClient(live=True, sleep_fn=lambda *_a: None)
+        policy = _make_policy()
+        client = HttpClient(live=True, policy=policy, sleep_fn=lambda *_a: None)
         client._client = httpx.Client(transport=transport, trust_env=False)
         result = client.fetch("https://www.falabella.com/falabella-cl/product/123/X")
         assert result.status_code == 200
@@ -90,21 +116,24 @@ class TestUserAgent:
 
 class TestTrustEnv:
     def test_trust_env_disabled(self):
-        client = HttpClient(live=True, sleep_fn=lambda *_a: None)
+        policy = _make_policy()
+        client = HttpClient(live=True, policy=policy, sleep_fn=lambda *_a: None)
         assert client._client.trust_env is False
 
 
 class TestHostExacto:
     def test_wrong_scheme_rejected(self):
         transport = httpx.MockTransport(lambda req: _ok_html(str(req.url)))
-        client = HttpClient(live=True, sleep_fn=lambda *_a: None)
+        policy = _make_policy()
+        client = HttpClient(live=True, policy=policy, sleep_fn=lambda *_a: None)
         client._client = httpx.Client(transport=transport, trust_env=False)
         with pytest.raises(AllowlistRejectedError, match="http"):
             client.fetch("http://www.falabella.com/falabella-cl/product/123/X")
 
     def test_wrong_host_rejected(self):
         transport = httpx.MockTransport(lambda req: _ok_html(str(req.url)))
-        client = HttpClient(live=True, sleep_fn=lambda *_a: None)
+        policy = _make_policy()
+        client = HttpClient(live=True, policy=policy, sleep_fn=lambda *_a: None)
         client._client = httpx.Client(transport=transport, trust_env=False)
         with pytest.raises(AllowlistRejectedError, match="Host"):
             client.fetch("https://www.other.com/falabella-cl/product/123/X")
@@ -117,7 +146,8 @@ class TestForbiddenPaths:
     )
     def test_forbidden_path_rejected(self, path):
         transport = httpx.MockTransport(lambda req: _ok_html(str(req.url)))
-        client = HttpClient(live=True, sleep_fn=lambda *_a: None)
+        policy = _make_policy()
+        client = HttpClient(live=True, policy=policy, sleep_fn=lambda *_a: None)
         client._client = httpx.Client(transport=transport, trust_env=False)
         url = f"https://www.falabella.com{path}/anything"
         with pytest.raises(ForbiddenPathError):
@@ -175,7 +205,6 @@ class TestBudget:
 
         client = _build_client(handler, delay=0, sleep_fn=lambda s: sleep_calls.append(s))
         # MAX_LOGICAL_REQUESTS=7 caps before MAX_HTTP_TRANSACTIONS=10
-        from spikes.falabella.constants import MAX_LOGICAL_REQUESTS
 
         for i in range(MAX_LOGICAL_REQUESTS):
             client.fetch(f"https://www.falabella.com/falabella-cl/product/{i}/X")

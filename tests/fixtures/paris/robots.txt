@@ -1,0 +1,9 @@
+<!-- SYNTHETIC FIXTURE - NOT REAL PARIS CONTENT -->
+User-agent: *
+Disallow: /cart/
+Disallow: /account/
+Disallow: /checkout/
+Allow: /ninos/
+Allow: /listas/
+Allow: /extractor-de-leche-materna-manos-libres-blanco-bebesit-696599999.html
+Sitemap: https://www.paris.cl/sitemap.xml

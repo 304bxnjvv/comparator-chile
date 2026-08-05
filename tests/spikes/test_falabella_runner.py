@@ -95,8 +95,12 @@ class TestRunnerWithLive:
             original_client = rmod.HttpClient
 
             class MockClient(rmod.HttpClient):
-                def __init__(self, live, delay, timeout, sleep_fn=None, time_fn=None):
-                    super().__init__(live, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn)
+                def __init__(
+                    self, live, policy, delay=None, timeout=None, sleep_fn=None, time_fn=None
+                ):
+                    super().__init__(
+                        live, policy, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn
+                    )
                     transport = httpx.MockTransport(handler)
                     self._client = httpx.Client(transport=transport, trust_env=False)
 
@@ -131,8 +135,12 @@ class TestDecisionRules:
             original_client = rmod.HttpClient
 
             class MockClient(rmod.HttpClient):
-                def __init__(self, live, delay, timeout, sleep_fn=None, time_fn=None):
-                    super().__init__(live, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn)
+                def __init__(
+                    self, live, policy, delay=None, timeout=None, sleep_fn=None, time_fn=None
+                ):
+                    super().__init__(
+                        live, policy, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn
+                    )
                     transport = httpx.MockTransport(handler)
                     self._client = httpx.Client(transport=transport, trust_env=False)
 
@@ -174,8 +182,12 @@ class TestDecisionRules:
             original_client = rmod.HttpClient
 
             class MockClient(rmod.HttpClient):
-                def __init__(self, live, delay, timeout, sleep_fn=None, time_fn=None):
-                    super().__init__(live, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn)
+                def __init__(
+                    self, live, policy, delay=None, timeout=None, sleep_fn=None, time_fn=None
+                ):
+                    super().__init__(
+                        live, policy, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn
+                    )
                     transport = httpx.MockTransport(handler)
                     self._client = httpx.Client(transport=transport, trust_env=False)
 
@@ -204,8 +216,12 @@ class TestDecisionRules:
             original_client = rmod.HttpClient
 
             class MockClient(rmod.HttpClient):
-                def __init__(self, live, delay, timeout, sleep_fn=None, time_fn=None):
-                    super().__init__(live, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn)
+                def __init__(
+                    self, live, policy, delay=None, timeout=None, sleep_fn=None, time_fn=None
+                ):
+                    super().__init__(
+                        live, policy, delay, timeout, sleep_fn=sleep_fn, time_fn=time_fn
+                    )
                     transport = httpx.MockTransport(handler)
                     self._client = httpx.Client(transport=transport, trust_env=False)
 

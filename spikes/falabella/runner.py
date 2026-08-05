@@ -3,9 +3,14 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from spikes.falabella.constants import (
+    ALLOWED_HOST,
+    ALLOWED_SCHEME,
     CATEGORY_URLS,
+    FORBIDDEN_PATH_PATTERNS,
+    MAX_BODY_BYTES,
     MAX_HTTP_TRANSACTIONS,
     MAX_LOGICAL_REQUESTS,
+    MAX_REDIRECTS_TOTAL,
     ROBOTS_URL,
     USER_AGENT,
 )
@@ -14,6 +19,7 @@ from spikes.falabella.http import (
     BudgetExhaustedError,
     ForbiddenPathError,
     HttpClient,
+    HttpPolicy,
     ProbeStoppedError,
     TooManyRedirectsError,
 )
@@ -33,6 +39,21 @@ from spikes.falabella.schema import (
 )
 
 
+def _make_policy(delay: float, timeout: float) -> HttpPolicy:
+    return HttpPolicy(
+        user_agent=USER_AGENT,
+        allowed_scheme=ALLOWED_SCHEME,
+        allowed_host=ALLOWED_HOST,
+        forbidden_path_prefixes=FORBIDDEN_PATH_PATTERNS,
+        delay_seconds=delay,
+        timeout_seconds=timeout,
+        max_body_bytes=MAX_BODY_BYTES,
+        max_logical_requests=MAX_LOGICAL_REQUESTS,
+        max_http_transactions=MAX_HTTP_TRANSACTIONS,
+        max_redirects_total=MAX_REDIRECTS_TOTAL,
+    )
+
+
 def run(args) -> int:
     mode = "live" if args.live else "dry_run"
 
@@ -43,9 +64,12 @@ def run(args) -> int:
         print("This spike does not generate reports without live network access.", file=sys.stderr)
         return 1
 
+    policy = _make_policy(args.delay_seconds, args.timeout_seconds)
+
     try:
         client = HttpClient(
             live=True,
+            policy=policy,
             delay=args.delay_seconds,
             timeout=args.timeout_seconds,
         )
@@ -101,6 +125,7 @@ def run(args) -> int:
                 status_counts=status_counts,
                 stop_reason=str(e),
                 logical_completed=client.logical_completed,
+                policy=policy,
             )
             return 1
 
@@ -194,6 +219,7 @@ def run(args) -> int:
             status_counts=status_counts,
             stop_reason=str(e),
             logical_completed=client.logical_completed,
+            policy=policy,
         )
         return 1
     except BudgetExhaustedError:
@@ -213,6 +239,7 @@ def run(args) -> int:
             status_counts=status_counts,
             stop_reason="budget_exhausted",
             logical_completed=client.logical_completed,
+            policy=policy,
         )
         return 1
 
@@ -363,6 +390,7 @@ def _finish_and_report(
     status_counts: dict[str, int],
     stop_reason: str,
     logical_completed: int,  # noqa: ARG001
+    policy: HttpPolicy,
 ) -> None:
     coverage = _build_coverage(products)
     finished_at = datetime.now(UTC)
@@ -371,11 +399,11 @@ def _finish_and_report(
         mode=mode,
         started_at_utc=started_at,
         finished_at_utc=finished_at,
-        user_agent=USER_AGENT,
+        user_agent=policy.user_agent,
         delay_seconds=delay,
         timeout_seconds=timeout,
-        logical_request_limit=MAX_LOGICAL_REQUESTS,
-        transaction_limit=MAX_HTTP_TRANSACTIONS,
+        logical_request_limit=policy.max_logical_requests,
+        transaction_limit=policy.max_http_transactions,
         transactions_attempted=transactions,
         status_counts=status_counts,
         stop_reason=stop_reason,

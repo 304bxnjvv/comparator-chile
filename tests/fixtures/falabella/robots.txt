@@ -1,0 +1,8 @@
+<!-- SYNTHETIC FIXTURE - NOT REAL FALABELLA CONTENT -->
+User-agent: *
+Disallow: /cart/
+Disallow: /checkout/
+Disallow: /account/
+Allow: /falabella-cl/
+Sitemap: https://www.falabella.com/sitemap.xml
+Sitemap: https://www.falabella.com/sitemap-products.xml
